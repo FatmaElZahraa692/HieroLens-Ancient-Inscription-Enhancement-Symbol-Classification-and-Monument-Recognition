@@ -1,8 +1,7 @@
-__pycache__/
-*.pyc
-*.pyo
-out/
 .venv/
-venv/
+__pycache__/
+*.py[cod]
+outputs/*
+!outputs/.gitkeep
+.idea/
 .DS_Store
-Thumbs.db

@@ -1,13 +1,6 @@
-# Core CV & 3D relief pipeline (hierolens_fatima.py)
+Flask>=3.0.0
 opencv-python>=4.8.0
 numpy>=1.24.0
 scikit-image>=0.21.0
-
-# Optional: debug 3D preview (--plot3d)
+# Only needed for the optional evaluation tools (python -m taqwa.hierolens_taqwa eval)
 matplotlib>=3.7.0
-
-# Optional: re-download dataset from HuggingFace (HamdiJr/Egyptian_hieroglyphs)
-huggingface_hub>=0.20.0
-
-# Web backend (teammate's Flask app)
-flask>=3.0.0

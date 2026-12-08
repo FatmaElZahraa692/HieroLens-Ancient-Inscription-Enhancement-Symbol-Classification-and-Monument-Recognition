@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HieroLens</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<canvas id="dustCanvas" aria-hidden="true"></canvas>
+<div class="toast-box" id="toastBox" aria-live="polite"></div>
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true">
+  <button type="button" class="lb-close" id="lbClose" aria-label="Close">✕</button>
+  <figure><img id="lbImg" alt=""><figcaption id="lbCap"></figcaption></figure>
+</div>
+
+<!-- ================= Sticky Museum Command Header ================= -->
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="#">
+      <span class="cartouche" aria-hidden="true"><span class="hiero">𓂀</span></span>
+      <span class="brand-text">
+        <b>HieroLens</b>
+        <small data-i18n="brandSub">Digital Epigraphy &amp; 3D Stone Lab</small>
+      </span>
+    </a>
+
+    <div class="top-right">
+      <span class="ready" id="ready" role="status"><i></i><span id="readyTxt" data-i18n="loadingLib">Loading symbol library…</span></span>
+      <button class="lang" id="langBtn" type="button" aria-label="Switch language">العربية</button>
+    </div>
+  </div>
+</header>
+
+<div class="frieze" aria-hidden="true">
+  <div class="frieze-track">
+    <span>𓀀 𓁹 𓂀 𓃠 𓅓 𓆣 𓇯 𓈖 𓉐 𓊖 𓋹 𓌳 𓍯 𓎛 𓏏 𓐍 </span>
+    <span>𓀀 𓁹 𓂀 𓃠 𓅓 𓆣 𓇯 𓈖 𓉐 𓊖 𓋹 𓌳 𓍯 𓎛 𓏏 𓐍 </span>
+  </div>
+</div>
+
+<main class="wrap page-main">
+  <!-- ================= Compact Editorial Intro + Specimen Strip ================= -->
+  <section class="intro-banner">
+    <div class="intro-copy">
+      <h1 data-i18n="heroTitle">Read what the stone says.</h1>
+      <p class="lead" data-i18n="heroLead">Upload a photo of a worn Egyptian inscription. HieroLens sharpens it, recognises the hieroglyphs, and builds a live rotating 3D model of the carving.</p>
+      <div class="intro-pills">
+        <article class="kind">
+          <h3><span class="hiero" aria-hidden="true">𓂀</span><span data-i18n="kindSymbolTitle">Symbol &amp; inscription photo</span></h3>
+          <p data-i18n-html="kindSymbolText">A close-up of <em>one hieroglyph</em> or a full carved wall. HieroLens cleans the stone, segments glyphs, and matches each Gardiner sign.</p>
+        </article>
+        <article class="kind">
+          <h3><span class="hiero" aria-hidden="true">𓋹</span><span data-i18n="kindReliefTitle">Interactive 3D relief</span></h3>
+          <p data-i18n-html="kindReliefText">Builds a solid <em>auto-rotating 3D model</em> of your carving with adjustable lighting, stone finishes, and OBJ/STL export.</p>
+        </article>
+      </div>
+    </div>
+
+    <aside class="slab" id="slab">
+      <span class="corner tl" aria-hidden="true"></span><span class="corner tr" aria-hidden="true"></span>
+      <span class="corner bl" aria-hidden="true"></span><span class="corner br" aria-hidden="true"></span>
+      <div class="slab-head">
+        <h2 data-i18n="slabTitle">Real symbols from the dataset (click any to analyze)</h2>
+      </div>
+      <div class="tiles" id="tiles"></div>
+      <span class="scan" aria-hidden="true"></span>
+      <p class="note" data-i18n="slabNote">Each picture is one cropped hieroglyph. The code under it is its Gardiner sign code. Click any tile to run live recognition &amp; 3D modeling.</p>
+    </aside>
+  </section>
+
+  <div class="temple-divider" aria-hidden="true">
+    <span></span><i>𓋹 𓂀 𓆣</i><span></span>
+  </div>
+
+  <!-- ================= Studio Workbench ================= -->
+  <section class="bench" id="bench">
+
+    <!-- ---------- MODE 1: INSCRIPTION & 3D RELIEF LAB ---------- -->
+    <div class="panel on" id="panel-ins">
+      <aside class="rail">
+        <div class="card rail-card">
+          <h3 class="step"><i>1</i><span data-i18n="stepPhoto">Choose a photo</span></h3>
+          <label class="drop" id="drop">
+            <input type="file" id="file" accept="image/*">
+            <span id="dropEmpty"><span class="big hiero" aria-hidden="true">𓏏</span><span data-i18n="dropText">Drop a symbol photo here, or click to browse</span></span>
+            <span id="dropFull" hidden><img id="dropImg" alt=""><span class="fname" id="dropName"></span></span>
+          </label>
+
+          <p class="hint" style="margin-top:14px" data-i18n="orSample">No photo at hand? Click one of these test symbols:</p>
+          <div class="samples" id="samples"></div>
+
+          <div class="field">
+            <span data-i18n="inputType">What does the photo contain?</span>
+            <div class="seg" id="inputType">
+              <button type="button" data-v="auto" aria-pressed="true" data-i18n="typeAuto">Auto</button>
+              <button type="button" data-v="single" aria-pressed="false" data-i18n="typeSingle">One symbol</button>
+              <button type="button" data-v="inscription" aria-pressed="false" data-i18n="typeMany">Many symbols</button>
+            </div>
+            <span class="hint" data-i18n="typeHint">Auto reads small pictures (under 200 px, like the Dataset files) as one symbol. For a large picture of a single symbol, choose One symbol.</span>
+          </div>
+
+          <details>
+            <summary data-i18n="advanced">Advanced settings</summary>
+            <label class="field"><span data-i18n="recMethod">Recognition method</span>
+              <select id="method"></select></label>
+            <label class="field"><span data-i18n="reliefSrc">3D height comes from</span>
+              <select id="relief"></select></label>
+            <label class="field"><span data-i18n="lightDir">Direction of the light in the photo</span>
+              <input type="range" id="azimuth" min="0" max="360" value="225"></label>
+            <label class="field"><span data-i18n="lightHeight">Height of the light in the photo</span>
+              <input type="range" id="elevation" min="15" max="85" value="45"></label>
+          </details>
+
+          <button class="btn block" id="go" type="button" disabled><span data-i18n="analyze">Analyze</span></button>
+          <div class="status" id="status" role="status" aria-live="polite"></div>
+        </div>
+      </aside>
+
+      <div class="out" id="out">
+        <span class="corner tl" aria-hidden="true"></span><span class="corner tr" aria-hidden="true"></span>
+        <span class="corner bl" aria-hidden="true"></span><span class="corner br" aria-hidden="true"></span>
+        <div class="rtabs" role="tablist" id="rtabs" hidden>
+          <button role="tab" aria-selected="true" data-r="sum" data-i18n="tabSum">Result</button>
+          <button role="tab" aria-selected="false" data-r="sym" data-i18n="tabSym">Symbols</button>
+          <button role="tab" aria-selected="false" data-r="edg" data-i18n="tabEdg">Outlines</button>
+          <button role="tab" aria-selected="false" data-r="rel" data-i18n="tabRel">3D relief</button>
+        </div>
+
+        <div class="rbody">
+          <div class="empty" id="empty">
+            <div class="empty-emblem" aria-hidden="true">
+              <span class="empty-ring"></span>
+              <span class="hiero">𓂀</span>
+            </div>
+            <h3 data-i18n="emptyTitle">Nothing analysed yet</h3>
+            <p data-i18n="emptyText">Choose a photo on the left, or try a ready-made test symbol, then press Analyze. The result, the recognised symbols and an interactive 3D model of the carving will appear here.</p>
+            <button class="btn" id="tryDemo" type="button" data-i18n="tryDemo">Try a test symbol now</button>
+          </div>
+
+          <div class="rpane on" id="r-sum" hidden></div>
+          <div class="rpane" id="r-sym"></div>
+          <div class="rpane" id="r-edg"></div>
+          <div class="rpane" id="r-rel">
+            <div class="vbar">
+              <div class="vbar-group">
+                <button class="btn ghost small active" id="togglePlay" type="button"></button>
+                <div class="seg2 compact" id="motionMode" role="group">
+                  <button type="button" data-m="orbit" aria-pressed="true" data-i18n="motionOrbit">3D Orbit</button>
+                  <button type="button" data-m="spin" aria-pressed="false" data-i18n="motionSpin">Turntable</button>
+                  <button type="button" data-m="sway" aria-pressed="false" data-i18n="motionSway">Gentle sway</button>
+                </div>
+              </div>
+              <div class="vbar-group">
+                <div class="mats" id="matPicker" role="group">
+                  <button type="button" data-mat="sand" aria-pressed="true" data-i18n="matSand">Sandstone</button>
+                  <button type="button" data-mat="gold" aria-pressed="false" data-i18n="matGold">Gold leaf</button>
+                  <button type="button" data-mat="lapis" aria-pressed="false" data-i18n="matLapis">Lapis</button>
+                  <button type="button" data-mat="basalt" aria-pressed="false" data-i18n="matBasalt">Basalt</button>
+                </div>
+                <button class="btn ghost small" id="toggleWire" type="button" aria-pressed="false" data-i18n="wireframe">Wireframe</button>
+              </div>
+            </div>
+            <div id="viewerFullSlot"></div>
+            <div class="vctl">
+              <label><span data-i18n="relHeight">Relief height</span><input type="range" id="zs" min="0.2" max="3" step="0.05" value="1.15"></label>
+              <label><span data-i18n="rotSpeed">Rotation speed</span><input type="range" id="rotSpeed" min="0" max="2.5" step="0.1" value="0.9"></label>
+              <label><span data-i18n="rakeDir">Direction of the raking light</span><input type="range" id="lightAz" min="0" max="360" value="135"></label>
+              <label><span data-i18n="rakeHeight">Height of the raking light</span><input type="range" id="lightEl" min="8" max="80" value="28"></label>
+              <div class="dl">
+                <a class="btn ghost small" id="dlObj" href="#" data-i18n="dlObj">Download OBJ</a>
+                <a class="btn ghost small" id="dlStl" href="#" data-i18n="dlStl">Download STL</a>
+                <button class="btn ghost small" id="snap3d" type="button" data-i18n="snap3d">Snapshot PNG</button>
+                <button class="btn ghost small" id="resetView" type="button" data-i18n="resetView">Reset view</button>
+              </div>
+            </div>
+            <p class="hint" style="margin-top:14px" data-i18n="relNote">Drag to rotate in 3D, scroll to zoom, double-click to reset. The 3D shape is estimated from one photo, showing relative depth.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shared single 3D WebGL stage mounted into Verdict vitrine or Full 3D Studio -->
+    <div id="viewerHost" hidden aria-label="Interactive 3D relief viewer. Drag to rotate, scroll to zoom, double-click to reset."></div>
+  </section>
+
+  <footer>
+    <span data-i18n-html="footer">An image-processing project by <b>Taqwa</b> and <b>Fatima</b>.</span>
+    <span class="hiero" aria-hidden="true" style="font-size:22px;color:var(--gold-deep)">𓂀 𓋹 𓆣</span>
+  </footer>
+</main>
+
+<script src="{{ url_for('static', filename='vendor/three.min.js') }}"></script>
+<script>
+  const METHODS = {{ methods|tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
